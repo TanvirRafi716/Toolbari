@@ -224,5 +224,3 @@ Developed by <a href="https://bongoorbit.com/"><img src="public/bongoorbit-logo.
 
 </div>
 
-
-Small documentation update contributed by Rabbyislam728.
