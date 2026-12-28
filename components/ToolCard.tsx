@@ -1,100 +1,151 @@
 import React from 'react';
 import Link from 'next/link';
-import type { ToolDefinition } from '@/config/tools';
-import { getCategoryById } from '@/config/tools';
+import { ArrowUpRight } from 'lucide-react';
+import type { ToolCategory, ToolDefinition } from '@/config/tools';
+import { ToolBentoIllustration } from '@/components/workbench/ToolBentoIllustration';
 
 interface ToolCardProps {
   tool: ToolDefinition;
   compact?: boolean;
 }
 
+const CATEGORY_BG_VAR: Record<ToolCategory, string> = {
+  image: 'var(--bento-cat-image)',
+  'svg-design': 'var(--bento-cat-svg-design)',
+  pdf: 'var(--bento-cat-pdf)',
+  developer: 'var(--bento-cat-developer)',
+  'video-audio': 'var(--bento-cat-video-audio)',
+  text: 'var(--bento-cat-text)',
+};
+
+const CATEGORY_BORDER_VAR: Record<ToolCategory, string> = {
+  image: 'var(--bento-border-image)',
+  'svg-design': 'var(--bento-border-svg-design)',
+  pdf: 'var(--bento-border-pdf)',
+  developer: 'var(--bento-border-developer)',
+  'video-audio': 'var(--bento-border-video-audio)',
+  text: 'var(--bento-border-text)',
+};
+
 export function ToolCard({ tool, compact = false }: ToolCardProps) {
-  const category = getCategoryById(tool.category);
+  if (compact) {
+    return (
+      <Link
+        href={`/tools/${tool.slug}`}
+        className="card card-interactive"
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          padding: '14px',
+          textDecoration: 'none',
+          gap: 8,
+          position: 'relative',
+          minWidth: 0,
+          overflow: 'hidden',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: 'var(--radius-sm)',
+              backgroundColor: 'var(--color-bg-alt)',
+              border: '1px solid var(--color-border)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+              color: 'var(--color-text)',
+            }}
+          >
+            <ToolIcon name={tool.icon} size={16} />
+          </div>
+          <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--color-text)', wordBreak: 'break-word' }}>
+            {tool.name}
+          </span>
+        </div>
+      </Link>
+    );
+  }
+
+  const cardBg = CATEGORY_BG_VAR[tool.category] || 'var(--bento-cat-developer)';
+  const cardBorder = CATEGORY_BORDER_VAR[tool.category] || 'var(--bento-border-developer)';
 
   return (
     <Link
       href={`/tools/${tool.slug}`}
-      className="card card-interactive"
+      className="bento-card-surface"
       style={{
         display: 'flex',
         flexDirection: 'column',
-        padding: compact ? '14px' : 'clamp(16px, 3.5vw, 20px)',
+        justifyContent: 'space-between',
+        padding: '22px 22px 24px 22px',
+        minHeight: '195px',
+        background: cardBg,
+        border: `1px solid ${cardBorder}`,
+        borderRadius: '20px',
         textDecoration: 'none',
-        gap: compact ? 8 : 12,
+        gap: 16,
         position: 'relative',
         minWidth: 0,
         overflow: 'hidden',
       }}
     >
-      {tool.isHot ? (
-        <span
-          className="badge"
-          style={{
-            position: 'absolute',
-            top: compact ? 12 : 16,
-            right: compact ? 12 : 16,
-            backgroundColor: 'var(--color-bg-alt)',
-            border: '1px solid var(--color-border)',
-            color: 'var(--color-accent, #D9430F)',
-            fontSize: 11,
-            fontWeight: 700,
-          }}
-        >
-          Hot
-        </span>
-      ) : tool.isNew ? (
-        <span
-          className="badge"
-          style={{
-            position: 'absolute',
-            top: compact ? 12 : 16,
-            right: compact ? 12 : 16,
-            backgroundColor: 'var(--color-bg-alt)',
-            border: '1px solid var(--color-border)',
-            color: 'var(--color-text-secondary)',
-            fontSize: 11,
-            fontWeight: 600,
-          }}
-        >
-          New
-        </span>
-      ) : null}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, paddingRight: (tool.isHot || tool.isNew) ? 44 : 0 }}>
-        <div style={{
-          width: compact ? 34 : 38,
-          height: compact ? 34 : 38,
-          borderRadius: 'var(--radius-sm)',
-          backgroundColor: 'var(--color-bg-alt)',
-          border: '1px solid var(--color-border)',
+      <div
+        className="bento-card-arrow"
+        style={{
+          position: 'absolute',
+          top: 16,
+          right: 16,
+          width: 32,
+          height: 32,
+          borderRadius: '999px',
+          backgroundColor: 'var(--bento-arrow-bg)',
+          border: '1px solid var(--bento-arrow-border)',
+          color: 'var(--bento-arrow-color)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          flexShrink: 0,
-          color: 'var(--color-text)',
-        }}>
-          <ToolIcon name={tool.icon} size={compact ? 16 : 18} />
-        </div>
-        {compact && (
-          <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--color-text)', wordBreak: 'break-word' }}>
-            {tool.name}
-          </span>
-        )}
+          transition: 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)',
+        }}
+      >
+        <ArrowUpRight size={15} strokeWidth={2} />
       </div>
-      {!compact && (
-        <>
-          <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--color-text)', wordBreak: 'break-word', paddingRight: (tool.isHot || tool.isNew) ? 44 : 0 }}>
-            {tool.name}
-          </div>
-          <div style={{ fontSize: 13, color: 'var(--color-text-secondary)', lineHeight: 1.5, wordBreak: 'break-word' }}>
-            {tool.description}
-          </div>
-          {category && (
-            <div style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 'auto' }}>
-              {category.name}
-            </div>
-          )}
-        </>
-      )}
+
+      <div style={{ paddingTop: 2, paddingRight: 36 }}>
+        <ToolBentoIllustration tool={tool} size={54} />
+      </div>
+
+      <div style={{ marginTop: 'auto', minWidth: 0 }}>
+        <div
+          style={{
+            fontFamily: 'var(--font-heading, Inter, sans-serif)',
+            fontSize: 15.5,
+            fontWeight: 700,
+            color: 'var(--color-text)',
+            marginBottom: 6,
+            lineHeight: 1.3,
+            letterSpacing: '-0.015em',
+            wordBreak: 'break-word',
+          }}
+        >
+          {tool.name}
+        </div>
+        <div
+          style={{
+            fontSize: 12.5,
+            color: 'var(--bento-desc)',
+            lineHeight: 1.48,
+            display: '-webkit-box',
+            WebkitLineClamp: 2,
+            WebkitBoxOrient: 'vertical',
+            overflow: 'hidden',
+          }}
+        >
+          {tool.description}
+        </div>
+      </div>
     </Link>
   );
 }

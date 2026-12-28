@@ -1,54 +1,52 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { Search, SlidersHorizontal, Terminal, Command } from 'lucide-react';
-import { tools, type ToolDefinition } from '@/config/tools';
+import { AnimatePresence } from 'framer-motion';
+import { Search, X } from 'lucide-react';
+import { tools } from '@/config/tools';
 import { ToolWorkbenchCard } from './ToolWorkbenchCard';
 import { CategoryTabs } from './CategoryTabs';
-
-import { RotatedTapeTicker } from './RotatedTapeTicker';
 
 interface ToolBentoGridProps {
   onOpenCommandPalette: () => void;
 }
 
 export function ToolBentoGrid({ onOpenCommandPalette }: ToolBentoGridProps) {
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [selectedCategory, setSelectedCategory] = useState<string>('hot');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Filtered tools
+  // Filtered tools (when typing in search, search across all active tools)
   const filteredTools = useMemo(() => {
     let list = tools.filter((t) => t.status === 'active');
+    const trimmed = searchQuery.trim().toLowerCase();
+
+    if (trimmed) {
+      return list.filter(
+        (t) =>
+          t.name.toLowerCase().includes(trimmed) ||
+          t.description.toLowerCase().includes(trimmed) ||
+          t.keywords.some((k) => k.toLowerCase().includes(trimmed))
+      );
+    }
+
     if (selectedCategory === 'hot') {
       list = list.filter((t) => t.isHot === true);
     } else if (selectedCategory !== 'all') {
       list = list.filter((t) => t.category === selectedCategory);
     }
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      list = list.filter(
-        (t) =>
-          t.name.toLowerCase().includes(q) ||
-          t.description.toLowerCase().includes(q) ||
-          t.keywords.some((k) => k.toLowerCase().includes(q))
-      );
-    }
     return list;
   }, [selectedCategory, searchQuery]);
 
-  // Designate top 2 featured tools when in 'all' view
-  const featuredIds = useMemo(() => {
-    if (selectedCategory !== 'all' || searchQuery.trim()) return new Set<string>();
-    return new Set(['pdf-compress', 'image-compressor']);
-  }, [selectedCategory, searchQuery]);
+  // Balanced 4-col bento rhythm: index 0 spans 2 cols (Row 1: 2+1+1=4), index 5 spans 2 cols (Row 2: 1+1+2=4)
+  const featuredIndices = useMemo(() => {
+    if (searchQuery.trim() || filteredTools.length < 6) return new Set<number>();
+    return new Set<number>([0, 5]);
+  }, [searchQuery, filteredTools.length]);
+
+  const totalActive = useMemo(() => tools.filter((t) => t.status === 'active').length, []);
 
   return (
-    <div id="tools-grid" style={{ display: 'flex', flexDirection: 'column', gap: '48px' }}>
-      {/* ─── ROTATED ACCENT TAPE BAND ──────────────────────── */}
-      <RotatedTapeTicker />
-
-      {/* ─── CONTROLS: SEARCH & CATEGORY SWITCHER ────────── */}
+    <div id="tools-grid" style={{ display: 'flex', flexDirection: 'column', paddingTop: '12px' }}>
       <div
         style={{
           maxWidth: '1240px',
@@ -57,136 +55,153 @@ export function ToolBentoGrid({ onOpenCommandPalette }: ToolBentoGridProps) {
           width: '100%',
           display: 'flex',
           flexDirection: 'column',
-          gap: '24px',
+          gap: '22px',
         }}
       >
+        {/* Top Row: Clean Search Bar + Tabs */}
         <div
           style={{
             display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
+            flexDirection: 'column',
             gap: '16px',
           }}
         >
-          {/* Category Tabs with Framer Motion layoutId */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '12px',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', flexWrap: 'wrap' }}>
+              <h2
+                style={{
+                  fontFamily: 'var(--font-heading, Inter, sans-serif)',
+                  fontSize: 'clamp(1.35rem, 2.4vw, 1.75rem)',
+                  fontWeight: 800,
+                  letterSpacing: '-0.025em',
+                  color: 'var(--color-text)',
+                  margin: 0,
+                }}
+              >
+                Explore Utilities
+              </h2>
+              <span style={{ fontSize: '13px', color: 'var(--color-text-muted)', fontWeight: 500 }}>
+                {filteredTools.length} of {totalActive} tools
+              </span>
+            </div>
+
+            {/* Rounded Quick Filter Input */}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                padding: '8px 12px 8px 14px',
+                backgroundColor: 'var(--color-bg-card)',
+                border: '1px solid var(--color-border)',
+                borderRadius: '12px',
+                width: 'min(340px, 100%)',
+              }}
+            >
+              <Search size={16} strokeWidth={1.8} color="var(--color-text-muted)" style={{ flexShrink: 0 }} />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={`Search ${totalActive} tools...`}
+                aria-label="Filter utilities"
+                style={{
+                  border: 'none',
+                  background: 'transparent',
+                  outline: 'none',
+                  fontSize: '13.5px',
+                  color: 'var(--color-text)',
+                  width: '100%',
+                  minWidth: 0,
+                }}
+              />
+              {searchQuery ? (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear filter"
+                  style={{
+                    border: 'none',
+                    background: 'var(--color-bg-alt)',
+                    color: 'var(--color-text-secondary)',
+                    borderRadius: '999px',
+                    width: '22px',
+                    height: '22px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    flexShrink: 0,
+                  }}
+                >
+                  <X size={12} />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onOpenCommandPalette}
+                  title="Open full command palette"
+                  style={{
+                    background: 'var(--color-bg-alt)',
+                    border: '1px solid var(--color-border)',
+                    borderRadius: '6px',
+                    padding: '2px 7px',
+                    fontFamily: 'var(--font-mono)',
+                    fontSize: '10.5px',
+                    color: 'var(--color-text-muted)',
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0,
+                  }}
+                >
+                  Ctrl K
+                </button>
+              )}
+            </div>
+          </div>
+
           <CategoryTabs
-            selectedCategory={selectedCategory}
+            selectedCategory={searchQuery.trim() ? 'all' : selectedCategory}
             onSelectCategory={(cat) => {
               setSelectedCategory(cat);
               setSearchQuery('');
             }}
           />
-
-          {/* Quick Filter Search Bar */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              padding: '6px 14px',
-              backgroundColor: 'var(--color-bg-card)',
-              border: '1px solid var(--color-border)',
-              borderRadius: 'var(--radius-sm)',
-              width: 'min(360px, 100%)',
-            }}
-          >
-            <Search size={15} strokeWidth={1.5} color="var(--color-text-muted)" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Quick filter..."
-              aria-label="Filter utilities"
-              style={{
-                border: 'none',
-                background: 'transparent',
-                outline: 'none',
-                fontSize: '13px',
-                fontFamily: 'var(--font-mono)',
-                color: 'var(--color-text)',
-                width: '100%',
-              }}
-            />
-            <button
-              onClick={onOpenCommandPalette}
-              style={{
-                background: 'var(--color-bg-alt)',
-                border: '1px solid var(--color-border)',
-                borderRadius: '3px',
-                padding: '2px 6px',
-                fontFamily: 'var(--font-mono)',
-                fontSize: '10px',
-                color: 'var(--color-text-muted)',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px',
-                flexShrink: 0,
-              }}
-              title="Open full command palette"
-            >
-              ⌘K
-            </button>
-          </div>
         </div>
 
-        {/* Status line */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            fontFamily: 'var(--font-mono)',
-            fontSize: '11px',
-            color: 'var(--color-text-muted)',
-            borderBottom: '1px solid var(--color-border)',
-            paddingBottom: '10px',
-            flexWrap: 'wrap',
-            gap: '8px',
-          }}
-        >
-          <span>
-            SHOWING {filteredTools.length} OF {tools.filter((t) => t.status === 'active').length} ACTIVE UTILITIES
-          </span>
-          <span>SANDBOXED // 0 DATA TRANSMISSION</span>
-        </div>
-
-        {/* ─── BENTO ASYMMETRIC GRID ───────────────────────── */}
+        {/* Bento Grid */}
         {filteredTools.length === 0 ? (
           <div
             style={{
-              padding: '64px 20px',
+              padding: '56px 20px',
               textAlign: 'center',
               backgroundColor: 'var(--color-bg-card)',
               border: '1px solid var(--color-border)',
-              borderRadius: 'var(--radius-sm)',
-              fontFamily: 'var(--font-mono)',
-              fontSize: '13px',
-              color: 'var(--color-text-muted)',
+              borderRadius: '20px',
+              fontSize: '14px',
+              color: 'var(--color-text-secondary)',
             }}
           >
-            NO_MATCHES_FOR &quot;{searchQuery}&quot;. TRY CLEARING FILTERS.
+            No tools found for &ldquo;{searchQuery}&rdquo;. Try another keyword.
           </div>
         ) : (
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))',
-              gap: '16px',
-            }}
-          >
+          <div className="bento-tools-grid">
             <AnimatePresence mode="popLayout">
-              {filteredTools.map((tool) => {
-                const isFeatured = featuredIds.has(tool.id);
-                return (
-                  <ToolWorkbenchCard
-                    key={tool.id}
-                    tool={tool}
-                    isFeatured={isFeatured}
-                  />
-                );
-              })}
+              {filteredTools.map((tool, index) => (
+                <ToolWorkbenchCard
+                  key={tool.id}
+                  tool={tool}
+                  isFeatured={featuredIndices.has(index)}
+                />
+              ))}
             </AnimatePresence>
           </div>
         )}

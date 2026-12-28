@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
+import { Search, X } from 'lucide-react';
 import type { CategoryDefinition, ToolDefinition } from '@/config/tools';
 import { ToolCard } from '@/components/ToolCard';
 
@@ -25,146 +26,146 @@ export function CategoryClient({ category, tools }: CategoryClientProps) {
   }, [tools, searchQuery]);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 36, paddingBottom: 64, paddingTop: 20 }}>
-      {/* Breadcrumb - Centered */}
-      <nav aria-label="Breadcrumb" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 13, color: 'var(--color-text-muted)' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 24, paddingBottom: 64, paddingTop: 20 }}>
+      {/* Minimal Breadcrumb */}
+      <nav
+        aria-label="Breadcrumb"
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 8,
+          fontSize: 13,
+          color: 'var(--color-text-muted)',
+        }}
+      >
         <Link href="/" style={{ color: 'var(--color-text-secondary)', textDecoration: 'none' }}>
           Home
         </Link>
-        <span style={{ opacity: 0.5 }}>/</span>
-        <span style={{ color: 'var(--color-text)', fontWeight: 500 }}>{category.name}</span>
+        <span style={{ opacity: 0.45 }}>/</span>
+        <span style={{ color: 'var(--color-text)', fontWeight: 600 }}>{category.name}</span>
       </nav>
 
-      {/* Header Card - Centered & Modern */}
-      {/* Header Card - Centered & Modern */}
+      {/* Clean Compact Header Row */}
       <div
-        className="card"
         style={{
-          padding: '38px 28px',
           display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          textAlign: 'center',
-          gap: 16,
-          backgroundColor: 'var(--color-bg-card)',
-          border: '1px solid var(--color-border)',
-          maxWidth: 860,
-          margin: '0 auto',
-          width: '100%',
+          alignItems: 'flex-end',
+          justifyContent: 'space-between',
+          gap: 20,
+          flexWrap: 'wrap',
+          paddingBottom: 20,
+          borderBottom: '1px solid var(--color-border)',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
-          <div
+        <div style={{ flex: '1 1 320px', minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+            <h1
+              style={{
+                fontFamily: 'var(--font-heading, Inter, sans-serif)',
+                fontSize: 'clamp(1.65rem, 3.2vw, 2.25rem)',
+                fontWeight: 800,
+                margin: 0,
+                color: 'var(--color-text)',
+                letterSpacing: '-0.03em',
+                lineHeight: 1.15,
+              }}
+            >
+              {category.name}
+            </h1>
+            <span style={{ fontSize: 13.5, fontWeight: 500, color: 'var(--color-text-muted)' }}>
+              {filteredTools.length} tools
+            </span>
+          </div>
+          <p
             style={{
-              padding: '4px 12px',
-              borderRadius: '9999px',
-              backgroundColor: 'var(--color-bg-alt)',
+              fontSize: 14.5,
               color: 'var(--color-text-secondary)',
-              fontSize: 12,
-              fontWeight: 600,
-              border: '1px solid var(--color-border)',
-              letterSpacing: '-0.01em',
+              margin: '6px 0 0 0',
+              maxWidth: 620,
+              lineHeight: 1.5,
             }}
           >
-            {tools.length} Utilities
-          </div>
-          <div
-            style={{
-              fontSize: 12,
-              fontWeight: 600,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 5,
-              color: 'var(--color-success)',
-              backgroundColor: 'rgba(16, 185, 129, 0.08)',
-              border: '1px solid rgba(16, 185, 129, 0.2)',
-              padding: '4px 10px',
-              borderRadius: '9999px',
-            }}
-          >
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-            </svg>
-            100% In-Browser Execution
-          </div>
+            {category.description}
+          </p>
         </div>
 
-        <h1 style={{ fontSize: 'clamp(2rem, 4vw, 2.75rem)', fontWeight: 800, margin: 0, color: 'var(--color-text)', letterSpacing: '-0.03em' }}>
-          {category.name}
-        </h1>
-
-        <p style={{ fontSize: 15, color: 'var(--color-text-secondary)', margin: 0, maxWidth: 620, lineHeight: 1.6 }}>
-          {category.description}
-        </p>
-
-        {/* Search bar inside category */}
-        <div style={{ maxWidth: 440, width: '100%', marginTop: 6 }}>
+        {/* Sleek Inline Filter Input */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            padding: '9px 12px 9px 14px',
+            backgroundColor: 'var(--color-bg-card)',
+            border: '1px solid var(--color-border)',
+            borderRadius: '12px',
+            width: 'min(320px, 100%)',
+          }}
+        >
+          <Search size={16} strokeWidth={1.8} color="var(--color-text-muted)" style={{ flexShrink: 0 }} />
           <input
             type="text"
             placeholder={`Filter ${category.name.toLowerCase()}...`}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="input"
-            style={{ height: 46, fontSize: 14, textAlign: 'center' }}
+            aria-label={`Filter ${category.name}`}
+            style={{
+              border: 'none',
+              background: 'transparent',
+              outline: 'none',
+              fontSize: 13.5,
+              color: 'var(--color-text)',
+              width: '100%',
+              minWidth: 0,
+            }}
           />
-        </div>
-      </div>
-
-      {/* Tool Grid */}
-      <section style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h2 style={{ fontSize: 18, fontWeight: 700, margin: 0, color: 'var(--color-text)' }}>
-            Available Utilities ({filteredTools.length})
-          </h2>
           {searchQuery && (
-            <button onClick={() => setSearchQuery('')} className="btn btn-ghost btn-sm">
-              Clear filter
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="Clear filter"
+              style={{
+                border: 'none',
+                background: 'var(--color-bg-alt)',
+                color: 'var(--color-text-secondary)',
+                borderRadius: '999px',
+                width: 22,
+                height: 22,
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                flexShrink: 0,
+              }}
+            >
+              <X size={12} />
             </button>
           )}
         </div>
-
-        {filteredTools.length === 0 ? (
-          <div className="card" style={{ padding: '48px 24px', textAlign: 'center' }}>
-            <p style={{ margin: 0, color: 'var(--color-text-secondary)', fontSize: 14 }}>
-              No tools in this category match &quot;{searchQuery}&quot;.
-            </p>
-          </div>
-        ) : (
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))',
-              gap: 16,
-            }}
-          >
-            {filteredTools.map((tool) => (
-              <ToolCard key={tool.id} tool={tool} />
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* Category SEO & Info block */}
-      <div
-        className="card"
-        style={{
-          padding: '36px 32px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 14,
-          marginTop: 12,
-        }}
-      >
-        <h3 style={{ fontSize: 17, fontWeight: 800, margin: 0, color: 'var(--color-text)', letterSpacing: '-0.01em' }}>
-          Why Use ToolBari for {category.name}?
-        </h3>
-        <p style={{ fontSize: 14, color: 'var(--color-text-secondary)', lineHeight: 1.6, margin: 0 }}>
-          Most online utilities require transmitting sensitive assets, confidential documents, or proprietary code to external third-party servers.
-          ToolBari runs all compute client-side directly in your browser.
-          Your private data never leaves your personal device, and operations execute at local hardware speeds without network latency or artificial queues.
-        </p>
       </div>
+
+      {/* Bento Tool Grid (immediately visible above the fold) */}
+      {filteredTools.length === 0 ? (
+        <div
+          style={{
+            padding: '48px 24px',
+            textAlign: 'center',
+            backgroundColor: 'var(--color-bg-card)',
+            border: '1px solid var(--color-border)',
+            borderRadius: '20px',
+          }}
+        >
+          <p style={{ margin: 0, color: 'var(--color-text-secondary)', fontSize: 14 }}>
+            No tools match &ldquo;{searchQuery}&rdquo;.
+          </p>
+        </div>
+      ) : (
+        <div className="bento-tools-grid">
+          {filteredTools.map((tool) => (
+            <ToolCard key={tool.id} tool={tool} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
