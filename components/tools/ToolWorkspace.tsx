@@ -23,12 +23,17 @@ import { PassportPhotoMaker } from './PassportPhotoMaker';
 import { VideoToMp3 } from './VideoToMp3';
 import { VideoToGif } from './VideoToGif';
 import { AudioCutter } from './AudioCutter';
+import { SynthIdRemover } from './SynthIdRemover';
+import dynamic from 'next/dynamic';
+
+const Inspector = dynamic(() => import('./Inspector'));
 
 interface ToolWorkspaceProps {
   tool: ToolDefinition;
 }
 
 export function ToolWorkspace({ tool }: ToolWorkspaceProps) {
+  if (tool.slug === 'ai-content-inspector') return <Inspector />;
   if (tool.slug === 'ppt-to-pdf') {
     return <PptToPdf tool={tool} />;
   }
@@ -46,6 +51,9 @@ export function ToolWorkspace({ tool }: ToolWorkspaceProps) {
   }
   if (tool.slug === 'audio-cutter') {
     return <AudioCutter tool={tool} />;
+  }
+  if (tool.slug === 'synth-id-remover') {
+    return <SynthIdRemover tool={tool} />;
   }
 
   if (tool.slug === 'image-cropper') {
