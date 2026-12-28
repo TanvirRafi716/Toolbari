@@ -13,7 +13,9 @@ interface ToolViewClientProps {
 }
 
 function getFileSizeLimitNotice(tool: ToolDefinition): string {
-  if (tool.slug === 'ai-content-inspector') return 'Up to 100 MB per file. Processing stays in your browser.';
+  if (tool.slug === 'ai-content-inspector' || tool.slug === 'synthid-checker') {
+    return 'Up to 100 MB per file. Processing stays in your browser.';
+  }
   if (tool.slug === 'zip-compressor' || tool.slug === 'zip-editor') {
     return 'Recommended archive size up to 100MB (Processed in-memory to prevent browser freezing)';
   }

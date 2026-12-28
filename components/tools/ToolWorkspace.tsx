@@ -27,6 +27,7 @@ import { SynthIdRemover } from './SynthIdRemover';
 import dynamic from 'next/dynamic';
 
 const Inspector = dynamic(() => import('./Inspector'));
+const SynthIdChecker = dynamic(() => import('./SynthIdChecker'));
 
 interface ToolWorkspaceProps {
   tool: ToolDefinition;
@@ -34,6 +35,7 @@ interface ToolWorkspaceProps {
 
 export function ToolWorkspace({ tool }: ToolWorkspaceProps) {
   if (tool.slug === 'ai-content-inspector') return <Inspector />;
+  if (tool.slug === 'synthid-checker') return <SynthIdChecker />;
   if (tool.slug === 'ppt-to-pdf') {
     return <PptToPdf tool={tool} />;
   }
