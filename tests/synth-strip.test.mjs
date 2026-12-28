@@ -10,6 +10,7 @@ import {
   detectMediaType,
   PSNR_FLOOR,
 } from '../components/tools/synthStrip.ts';
+import { tools } from '../config/tools.ts';
 
 function seededRng(seed) {
   let s = seed % 2147483647;
@@ -125,4 +126,13 @@ test('detectMediaType: falls back to extension', () => {
 
 test('detectMediaType: unknown type throws', () => {
   assert.throws(() => detectMediaType({ type: 'application/pdf', name: 'doc.pdf' }), /Unsupported/);
+});
+
+test('synth-id-remover registered once and active', () => {
+  const matches = tools.filter(t => t.slug === 'synth-id-remover');
+  assert.equal(matches.length, 1);
+  assert.equal(matches[0].status, 'active');
+  assert.equal(matches[0].category, 'image');
+  assert.equal(matches[0].isNew, true);
+  assert.ok(matches[0].faqs.length >= 3);
 });
