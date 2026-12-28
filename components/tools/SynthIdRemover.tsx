@@ -242,6 +242,16 @@ async function processVideo(
       video.onerror = () =>
         reject(new Error('Could not decode this video. Try MP4 (H.264) or WebM.'));
     });
+    // Force-decode the first frame: an off-DOM video element has no drawable
+    // frame until it seeks or plays, so drawImage would otherwise paint nothing.
+    await new Promise<void>((resolve) => {
+      const fallback = setTimeout(resolve, 3000);
+      video.onseeked = () => {
+        clearTimeout(fallback);
+        resolve();
+      };
+      video.currentTime = 0.001;
+    });
   } catch (err) {
     URL.revokeObjectURL(url);
     throw err;
