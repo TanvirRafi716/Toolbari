@@ -555,6 +555,27 @@ export const tools: ToolDefinition[] = [
 
   // ─── PDF TOOLS ────────────────────────────────────────────
   {
+    id: 'ats-resume-checker',
+    slug: 'ats-resume-checker',
+    name: 'ATS Resume Checker',
+    description: 'Check your resume ATS score, formatting, action verbs, and job description keyword match locally.',
+    longDescription: 'Upload your PDF, DOCX, or TXT resume (or paste text) to get an instant ATS compatibility score out of 100. Compare your resume against any job description to find matched and missing keywords, detect multi-column or scanned-PDF parseability issues, and inspect the raw plain text an ATS bot reads—100% in your browser with zero uploads.',
+    category: 'pdf',
+    keywords: ['ats', 'ats checker', 'resume checker', 'cv checker', 'ats score', 'resume scanner', 'job description match', 'resume parser', 'cv score', 'keyword match'],
+    icon: 'ShieldCheck',
+    featured: true,
+    isNew: true,
+    isHot: true,
+    status: 'active',
+    relatedTools: ['pdf-compress', 'pdf-editor', 'word-to-pdf', 'pdf-to-word'],
+    supportedFormats: ['PDF', 'DOCX', 'TXT'],
+    faqs: [
+      { question: 'Is my resume uploaded to any server?', answer: 'No. Your PDF or DOCX resume is parsed and analyzed 100% inside your browser using local WebAssembly/JavaScript parsers. Your personal CV never leaves your device.' },
+      { question: 'How does Job Description keyword matching work?', answer: 'Paste any target job description and the analyzer extracts high-signal technical skills and role keywords, filters out HR boilerplate, and shows your exact match percentage along with missing keywords to add.' },
+      { question: 'Why might my PDF score low on parseability?', answer: 'If your resume was exported as a scanned image or uses heavy multi-column graphics, ATS bots cannot read the text cleanly. Check the ATS Bot Plain-Text Preview to see exactly what parsers extract.' },
+    ],
+  },
+  {
     id: 'pdf-merge',
     slug: 'pdf-merge',
     name: 'Merge PDF',

@@ -120,6 +120,21 @@ export function ToolBentoIllustration({ tool, size = 56 }: ToolBentoIllustration
 
   // 4. PDF tools
   if (cat === 'pdf') {
+    if (id.includes('ats') || id.includes('resume')) {
+      return (
+        <svg width={size} height={size} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <path d="M14 9H37L48 20V53C48 54.6 46.7 56 45 56H14C12.3 56 11 54.6 11 53V12C11 10.3 12.3 9 14 9Z" fill={paper} stroke={stroke} strokeWidth="2.4" strokeLinejoin="round" />
+          <path d="M37 9V20H48" fill={peach} stroke={stroke} strokeWidth="2.2" strokeLinejoin="round" />
+          <circle cx="23" cy="24" r="4" fill={sky} stroke={stroke} strokeWidth="1.9" />
+          <line x1="31" y1="24" x2="41" y2="24" stroke={stroke} strokeWidth="2.2" strokeLinecap="round" />
+          <line x1="19" y1="35" x2="36" y2="35" stroke={stroke} strokeWidth="2.2" strokeLinecap="round" />
+          <line x1="19" y1="43" x2="31" y2="43" stroke={stroke} strokeWidth="2.2" strokeLinecap="round" />
+          <circle cx="45" cy="45" r="10" fill={mint} stroke={stroke} strokeWidth="2.2" />
+          <path d="M40.5 45.2L43.5 48.2L49.8 41.8" stroke={stroke} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    }
+
     if (id.includes('edit') || id.includes('sign') || icon === 'Edit') {
       return (
         <svg width={size} height={size} viewBox="0 0 64 64" fill="none" aria-hidden="true">
