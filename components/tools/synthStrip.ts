@@ -124,3 +124,33 @@ export function detectMediaType(file: { type: string; name: string }): 'image' |
   if (IMAGE_EXT.test(name)) return 'image';
   throw new Error(`Unsupported file type: ${file.type || file.name || 'unknown'}`);
 }
+
+/** Infer a clean browser-recognized video MIME type when File.type is empty or generic. */
+export function inferVideoMimeType(file: { type: string; name: string }): string {
+  const type = (file.type || '').toLowerCase().trim();
+  if (type.startsWith('video/') && type !== 'video/x-msvideo') return type;
+  const name = (file.name || '').toLowerCase();
+  if (name.endsWith('.webm')) return 'video/webm';
+  if (name.endsWith('.mov')) return 'video/quicktime';
+  if (name.endsWith('.mkv')) return 'video/x-matroska';
+  return 'video/mp4';
+}
+
+/**
+ * Lightweight scan of MP4 container bytes for common video codec FourCC tags
+ * so we can explain *why* a browser rejected an .mp4 file (e.g. HEVC/H.265 vs H.264).
+ */
+export function detectMp4VideoCodec(bytes: Uint8Array): string | null {
+  if (bytes.length < 16) return null;
+  let ascii = '';
+  for (let i = 0; i < bytes.length; i++) {
+    const b = bytes[i];
+    ascii += b >= 32 && b <= 126 ? String.fromCharCode(b) : ' ';
+  }
+  if (/\b(?:hvc1|hev1)\b/.test(ascii)) return 'H.265 (HEVC)';
+  if (/\bav01\b/.test(ascii)) return 'AV1';
+  if (/\bvp09\b/.test(ascii)) return 'VP9';
+  if (/\b(?:avc1|avc3)\b/.test(ascii)) return 'H.264 (AVC)';
+  if (/\bmp4v\b/.test(ascii)) return 'MPEG-4 Visual (mp4v)';
+  return null;
+}
