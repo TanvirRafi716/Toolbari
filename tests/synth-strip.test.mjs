@@ -8,8 +8,6 @@ import {
   cropDimensions,
   hasAlpha,
   detectMediaType,
-  inferVideoMimeType,
-  detectMp4VideoCodec,
   PSNR_FLOOR,
 } from '../components/tools/synthStrip.ts';
 import { tools } from '../config/tools.ts';
@@ -119,21 +117,6 @@ test('hasAlpha: detects alpha below 255', () => {
 test('detectMediaType: by MIME type', () => {
   assert.equal(detectMediaType({ type: 'video/mp4', name: 'clip.bin' }), 'video');
   assert.equal(detectMediaType({ type: 'image/png', name: 'img.bin' }), 'image');
-});
-
-test('inferVideoMimeType: handles empty/generic MIME types cleanly', () => {
-  assert.equal(inferVideoMimeType({ type: '', name: 'clip.mp4' }), 'video/mp4');
-  assert.equal(inferVideoMimeType({ type: 'application/octet-stream', name: 'clip.webm' }), 'video/webm');
-  assert.equal(inferVideoMimeType({ type: 'video/mp4', name: 'clip.bin' }), 'video/mp4');
-});
-
-test('detectMp4VideoCodec: identifies H.265/HEVC, AV1, and H.264 FourCC markers', () => {
-  const hevc = new TextEncoder().encode('ftypisom...moov...stsd...hvc1...mdat');
-  const av1 = new TextEncoder().encode('ftypmp42...stsd...av01...mdat');
-  const h264 = new TextEncoder().encode('ftypisom...stsd...avc1...mdat');
-  assert.equal(detectMp4VideoCodec(hevc), 'H.265 (HEVC)');
-  assert.equal(detectMp4VideoCodec(av1), 'AV1');
-  assert.equal(detectMp4VideoCodec(h264), 'H.264 (AVC)');
 });
 
 test('detectMediaType: falls back to extension', () => {

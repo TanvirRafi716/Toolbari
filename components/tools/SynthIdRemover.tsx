@@ -21,8 +21,6 @@ import {
   cropDimensions,
   hasAlpha,
   detectMediaType,
-  inferVideoMimeType,
-  detectMp4VideoCodec,
   PSNR_FLOOR,
 } from './synthStrip';
 import type { Intensity, StripParams } from './synthStrip';
@@ -223,19 +221,6 @@ async function processImage(file: File, params: StripParams): Promise<ProcessRes
 
 // ---------- Video pipeline ----------
 
-async function readHeadAndTailBytes(file: File): Promise<Uint8Array> {
-  const chunk = 262_144; // 256 KB from start + 256 KB from end (moov atom can be at start or end)
-  if (file.size <= chunk * 2) {
-    return new Uint8Array(await file.arrayBuffer());
-  }
-  const head = new Uint8Array(await file.slice(0, chunk).arrayBuffer());
-  const tail = new Uint8Array(await file.slice(file.size - chunk).arrayBuffer());
-  const combined = new Uint8Array(head.length + tail.length);
-  combined.set(head, 0);
-  combined.set(tail, head.length);
-  return combined;
-}
-
 async function processVideo(
   file: File,
   params: StripParams,
@@ -247,156 +232,28 @@ async function processVideo(
     );
   }
 
-  // Ensure a valid video MIME type on the Blob URL (Windows/downloads often leave file.type empty or octet-stream)
-  const inferredMime = inferVideoMimeType(file);
-  const typedBlob =
-    file.type && file.type.toLowerCase().startsWith('video/')
-      ? file
-      : new Blob([file], { type: inferredMime });
-  const url = URL.createObjectURL(typedBlob);
-
-  // Mount video off-screen in the DOM so Chrome/Safari/Edge reliably decode frames
+  const url = URL.createObjectURL(file);
   const video = document.createElement('video');
+  video.src = url;
   video.playsInline = true;
-  video.preload = 'auto';
-  video.crossOrigin = 'anonymous';
-  video.style.position = 'fixed';
-  video.style.left = '-9999px';
-  video.style.top = '-9999px';
-  video.style.width = '1px';
-  video.style.height = '1px';
-  video.style.opacity = '0.001';
-  video.style.pointerEvents = 'none';
-  document.body.appendChild(video);
-
-  const cleanupVideo = () => {
-    try {
-      video.pause();
-      video.removeAttribute('src');
-      video.load();
-      video.remove();
-    } catch {
-      /* ignore cleanup errors */
-    }
-    URL.revokeObjectURL(url);
-  };
-
   try {
     await new Promise<void>((resolve, reject) => {
-      let settled = false;
-      const done = () => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timeout);
+      video.onloadeddata = () => resolve();
+      video.onerror = () =>
+        reject(new Error('Could not decode this video. Try MP4 (H.264) or WebM.'));
+    });
+    // Force-decode the first frame: an off-DOM video element has no drawable
+    // frame until it seeks or plays, so drawImage would otherwise paint nothing.
+    await new Promise<void>((resolve) => {
+      const fallback = setTimeout(resolve, 3000);
+      video.onseeked = () => {
+        clearTimeout(fallback);
         resolve();
       };
-      const fail = async () => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timeout);
-
-        // Diagnose why the browser couldn't decode this file (e.g. HEVC/H.265 or AV1 inside .mp4)
-        let detectedCodec: string | null = null;
-        try {
-          const sampleBytes = await readHeadAndTailBytes(file);
-          detectedCodec = detectMp4VideoCodec(sampleBytes);
-        } catch {
-          /* ignore */
-        }
-
-        const mediaErr = video.error;
-        if (detectedCodec === 'H.265 (HEVC)') {
-          reject(
-            new Error(
-              'This MP4 uses H.265 (HEVC) video codec, which your browser cannot decode natively. Convert it to standard H.264 MP4 or WebM (or try Microsoft Edge / Safari).'
-            )
-          );
-          return;
-        }
-        if (detectedCodec === 'AV1' || detectedCodec === 'MPEG-4 Visual (mp4v)') {
-          reject(
-            new Error(
-              `This MP4 uses the ${detectedCodec} codec, which this browser cannot decode here. Re-export as standard H.264 (8-bit) MP4 or WebM.`
-            )
-          );
-          return;
-        }
-        if (detectedCodec === 'H.264 (AVC)') {
-          reject(
-            new Error(
-              `Your browser failed to decode this H.264 MP4 (often 10-bit High 10 profile or corrupted stream${mediaErr?.code ? `, MediaError ${mediaErr.code}` : ''}). Re-encode to 8-bit H.264 MP4 or WebM.`
-            )
-          );
-          return;
-        }
-        reject(
-          new Error(
-            `Could not decode this video in the browser${mediaErr?.code ? ` (MediaError ${mediaErr.code})` : ''}. Make sure it is a standard 8-bit H.264 MP4 or WebM file.`
-          )
-        );
-      };
-
-      const timeout = setTimeout(() => {
-        if (video.readyState >= 2) {
-          done();
-        } else {
-          void fail();
-        }
-      }, 15000);
-
-      video.addEventListener('loadeddata', done, { once: true });
-      video.addEventListener('canplay', done, { once: true });
-      video.addEventListener('error', () => void fail(), { once: true });
-
-      video.src = url;
-      video.load();
-
-      if (video.readyState >= 2) {
-        done();
-      }
+      video.currentTime = 0.001;
     });
-
-    // Force-decode the first frame if needed so canvas drawImage paints a real frame.
-    if (video.videoWidth === 0 || video.readyState < 2) {
-      await new Promise<void>((resolve) => {
-        const fallback = setTimeout(resolve, 2500);
-        video.addEventListener(
-          'seeked',
-          () => {
-            clearTimeout(fallback);
-            resolve();
-          },
-          { once: true }
-        );
-        try {
-          video.currentTime = Math.min(0.05, Number.isFinite(video.duration) && video.duration > 0 ? video.duration / 10 : 0.01);
-        } catch {
-          clearTimeout(fallback);
-          resolve();
-        }
-      });
-    } else {
-      // Nudge seek slightly so first frame is guaranteed painted
-      await new Promise<void>((resolve) => {
-        const fallback = setTimeout(resolve, 1500);
-        video.addEventListener(
-          'seeked',
-          () => {
-            clearTimeout(fallback);
-            resolve();
-          },
-          { once: true }
-        );
-        try {
-          video.currentTime = 0.001;
-        } catch {
-          clearTimeout(fallback);
-          resolve();
-        }
-      });
-    }
   } catch (err) {
-    cleanupVideo();
+    URL.revokeObjectURL(url);
     throw err;
   }
 
@@ -440,6 +297,18 @@ async function processVideo(
     accepted: grain.accepted,
   });
 
+  // Pick a supported recorder container.
+  const mimeCandidates = [
+    'video/mp4;codecs="avc1.42E01E,mp4a.40.2"',
+    'video/mp4',
+    'video/webm;codecs=vp9,opus',
+    'video/webm;codecs=vp8,opus',
+    'video/webm',
+  ];
+  const mimeType =
+    mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || 'video/webm';
+  const ext = mimeType.startsWith('video/mp4') ? 'mp4' : 'webm';
+
   // Compose the recorded stream: canvas video + original audio when present.
   const outCanvas = document.createElement('canvas');
   outCanvas.width = w;
@@ -461,27 +330,6 @@ async function processVideo(
   } catch {
     audioTracks = [];
   }
-
-  // Pick a supported recorder container matching whether audio tracks exist.
-  const mimeCandidates =
-    audioTracks.length > 0
-      ? [
-          'video/mp4;codecs="avc1.42E01E,mp4a.40.2"',
-          'video/mp4',
-          'video/webm;codecs=vp9,opus',
-          'video/webm;codecs=vp8,opus',
-          'video/webm',
-        ]
-      : [
-          'video/mp4;codecs=avc1.42E01E',
-          'video/mp4',
-          'video/webm;codecs=vp9',
-          'video/webm;codecs=vp8',
-          'video/webm',
-        ];
-  const mimeType = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || '';
-  const ext = mimeType.startsWith('video/mp4') ? 'mp4' : 'webm';
-
   stages.push({
     stage: 'Audio track',
     detail:
@@ -491,16 +339,16 @@ async function processVideo(
     accepted: true,
   });
 
-  const combinedStream = new MediaStream([...canvasStream.getVideoTracks(), ...audioTracks]);
-  const recorder = mimeType
-    ? new MediaRecorder(combinedStream, { mimeType, videoBitsPerSecond: 5_000_000 })
-    : new MediaRecorder(combinedStream, { videoBitsPerSecond: 5_000_000 });
+  const recorder = new MediaRecorder(new MediaStream([...canvasStream.getVideoTracks(), ...audioTracks]), {
+    mimeType,
+    videoBitsPerSecond: 5_000_000,
+  });
   const chunks: BlobPart[] = [];
   recorder.ondataavailable = (e) => {
     if (e.data.size > 0) chunks.push(e.data);
   };
   const stopped = new Promise<Blob>((resolve) => {
-    recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType || recorder.mimeType || 'video/webm' }));
+    recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType }));
   });
 
   const drawFrame = () => {
@@ -525,15 +373,8 @@ async function processVideo(
   };
 
   try {
-    video.currentTime = 0;
     recorder.start(250);
-    try {
-      await video.play();
-    } catch {
-      // Fallback if browser autoplay policy blocks unmuted play()
-      video.muted = true;
-      await video.play();
-    }
+    await video.play();
     await new Promise<void>((resolve) => {
       video.onended = () => resolve();
       if (typeof video.requestVideoFrameCallback === 'function') {
@@ -544,11 +385,11 @@ async function processVideo(
     });
     recorder.stop();
     const blob = await stopped;
-    cleanupVideo();
+    URL.revokeObjectURL(url);
     if (blob.size === 0) throw new Error('Re-encoding produced an empty file. Try a shorter clip.');
     return { blob, stages, ext };
   } catch (err) {
-    cleanupVideo();
+    URL.revokeObjectURL(url);
     try {
       recorder.stop();
     } catch {
